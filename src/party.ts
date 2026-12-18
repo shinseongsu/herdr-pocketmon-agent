@@ -40,15 +40,7 @@ export function victory(party: Party, defeated: DexId, random = Math.random, shi
   const events = [];
   party.wins++;
   const caught = party.members.length < LIMIT && party.wins >= MIN_WINS && random() < CATCH_RATE;
-  for (const member of party.members) {
-    member.wins++;
-    const options = evolutions[member.number];
-    if (!options || member.wins < MIN_WINS || random() >= EVOLVE_RATE) continue;
-    const before = member.number;
-    member.number = options[Math.floor(random() * options.length)];
-    member.wins = 0;
-    events.push(`${DEX[before].name} → ${DEX[member.number].name} 진화!`);
-  }
+  events.push(...train(party.members, random));
   if (caught) {
     party.members.push({ number: Number(defeated), wins: 0, shiny });
     events.unshift(`${shiny ? "★ 이로치 " : ""}${DEX[defeated].name} 포획 성공!`);
@@ -65,4 +57,18 @@ export function prizes(before: number[], members: Member[], foe: DexId, shiny: b
       scenes.push({ kind: "evolve", from: n, number: members[i].number, shiny: members[i].shiny });
   });
   return scenes;
+}
+
+export function train(members: Member[], random = Math.random) {
+  const events: string[] = [];
+  for (const member of members) {
+    member.wins++;
+    const options = evolutions[member.number];
+    if (!options || member.wins < MIN_WINS || random() >= EVOLVE_RATE) continue;
+    const before = member.number;
+    member.number = options[Math.floor(random() * options.length)];
+    member.wins = 0;
+    events.push(`${DEX[before].name} → ${DEX[member.number].name} 진화!`);
+  }
+  return events;
 }
