@@ -1,0 +1,23 @@
+{
+  "monsters": {
+    "4": {
+      "name": "내 몬스터",
+      "moves": [
+        "기술 하나",
+        "기술 둘"
+      ],
+      "image": "custom/my-monster.png",
+      "sleep": "custom/my-monster-sleep.png"
+    }
+  },
+  "foes": {
+    "25": {
+      "name": "피카츄",
+      "tag": "#025 전기",
+      "moves": [
+        "10만볼트"
+      ],
+      "image": "custom/my-boss.png"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "monsters": {
+    "4": {
+      "name": "파이리",
+      "image": "custom/pokemon/4.png",
+      "sleep": "custom/pokemon/4-sleep.png"
+    },
+    "1": {
+      "name": "이상해씨",
+      "image": "custom/pokemon/1.png",
+      "sleep": "custom/pokemon/1-sleep.png"
+    },
+    "7": {
+      "name": "꼬부기",
+      "image": "custom/pokemon/7.png",
+      "sleep": "custom/pokemon/7-sleep.png"
+    },
+    "25": {
+      "name": "피카츄",
+      "image": "custom/pokemon/25.png",
+      "sleep": "custom/pokemon/25-sleep.png"
+    },
+    "39": {
+      "name": "푸린",
+      "image": "custom/pokemon/39.png",
+      "sleep": "custom/pokemon/39-sleep.png"
+    },
+    "66": {
+      "name": "알통몬",
+      "image": "custom/pokemon/66.png",
+      "sleep": "custom/pokemon/66-sleep.png"
+    }
+  },
+  "foes": {}
+}
