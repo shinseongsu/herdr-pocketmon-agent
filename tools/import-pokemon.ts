@@ -54,13 +54,22 @@ function sprite(id: number, direction: 1 | 7, size: 32 | 48, sleep = false) {
 
 const dex: Record<
   number,
-  { name: string; type: number; image: string; front: string; sleep: string; parent: number }
+  {
+    name: string;
+    type: number;
+    secondary: number;
+    image: string;
+    front: string;
+    sleep: string;
+    parent: number;
+  }
 > = {};
 for (const { id, dex: number, name, types, preEvolution } of roster) {
   if (number < 1 || number > 386 || dex[number]) continue;
   dex[number] = {
     name,
     type: types[0],
+    secondary: types[1] ?? 0,
     image: sprite(id, 7, 48),
     front: sprite(id, 1, 32),
     sleep: sprite(id, 1, 32, true),
