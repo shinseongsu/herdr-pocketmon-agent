@@ -16,10 +16,11 @@ export function strike(
   base: number,
   critical: boolean,
   hits: number,
+  factor = 1,
 ) {
   const combo = skill?.icon === "punch" ? hits : 1;
   const multiplier = skill ? skill.power * combo : critical ? 1.8 : 1;
-  const damage = Math.min(b.hp, Math.max(2, (base * multiplier) / (1 + (b.lv - 1) * 0.12)));
+  const damage = Math.min(b.hp, factor * Math.max(2, (base * multiplier) / (1 + (b.lv - 1) * 0.12)));
   b.hp -= damage;
   if (!skill) return null;
   const amount = Math.ceil(damage);
