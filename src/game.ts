@@ -1,9 +1,10 @@
 import type { Storage } from "gpui-kit";
-import type { AgentInfo, SpaceInfo, Status } from "herdr";
+import type { SpaceInfo, Status } from "herdr";
+import { agentKey } from "./agents.js";
 import { attack, counterattack } from "./combat.js";
-import { encounter, FOES, josa, MONSTERS, RANK } from "./data.js";
+import { encounter, FOES, josa, MONSTERS } from "./data.js";
 import { LIMIT, newParty, prizes, rollShiny, variant, victory } from "./party.js";
-import type { Battle, Custom, Foe, Monster, Overrides, Party, Progress, Scene } from "./types.js";
+import type { Agent, Battle, Custom, Foe, Monster, Overrides, Party, Progress, Scene } from "./types.js";
 
 function readJson<T>(storage: Storage | null, key: string): Partial<T> {
   try {
@@ -21,6 +22,7 @@ export class Game {
   prev: Record<string, Status> = {};
   progress: Record<string, Progress>;
   party: Party;
+  leads = new Map<string, number>();
   mons: Record<string, Monster>;
   foes: Record<string, Foe>;
   constructor(storage: Storage | null) {
@@ -42,6 +44,9 @@ export class Game {
         ? { members: saved.members, notice: saved.notice ?? "", wins: saved.wins ?? 0 }
         : newParty();
 
+    for (const [key, slot] of Object.entries(readJson<Record<string, number>>(storage, "leads-v1"))) {
+      if (typeof slot === "number" && Number.isInteger(slot) && slot >= 0) this.leads.set(key, slot);
+    }
     if (!existing && storage) this.saveParty();
   }
   customize(custom: Custom) {
@@ -54,8 +59,8 @@ export class Game {
     this.storage?.setItem("party-v1", JSON.stringify(this.party));
   }
 
-  mon(a: AgentInfo | { slot: number }) {
-    const { number, shiny } = this.party.members["slot" in a ? a.slot : 0];
+  mon(a: Agent | { slot: number }) {
+    const { number, shiny } = this.party.members["slot" in a ? a.slot : this.slotFor(a)];
     return variant(this.mons[number], number, shiny);
   }
 
@@ -63,18 +68,55 @@ export class Game {
     return variant(this.foes[b.number], b.number, b.shiny, true);
   }
 
-  // Spaces share one roster. Each battle has its own HP and charge per party slot.
-  fighters(list: AgentInfo[]) {
-    const active = list.filter((a) => a.status === "working");
-    const team = active.length ? active : [...list].sort((a, b) => RANK[a.status] - RANK[b.status]);
-    return this.party.members.map((_, slot) => {
-      const agent = team[slot % team.length];
-      return { ...agent, slot, address: `${agent.space}-${slot}` };
-    });
+  slotFor(a: Agent) {
+    return (this.leads.get(agentKey(a)) ?? 0) % this.party.members.length;
+  }
+
+  // Keep each agent's lead stable across status changes, reordering and restarts.
+  assign(list: Agent[]) {
+    let changed = false;
+    for (const agent of list) {
+      const key = agentKey(agent);
+      if (this.leads.has(key)) continue;
+      this.leads.set(key, this.leads.size % this.party.members.length);
+      changed = true;
+    }
+    if (changed) this.saveLeads();
+  }
+
+  saveLeads() {
+    this.storage?.setItem("leads-v1", JSON.stringify(Object.fromEntries(this.leads)));
+  }
+
+  rotate(key: string) {
+    const next = ((this.leads.get(key) ?? 0) + 1) % this.party.members.length;
+    this.leads.set(key, next);
+  }
+
+  switchLead(agent: Agent) {
+    const b = this.battle(agent.space);
+    if (this.party.members.length < 2) {
+      b.log = ["교대할 포켓몬이 없어요.", "두 마리부터 교대할 수 있어요."];
+      return;
+    }
+    if (b.down) b.participants.delete(agentKey(agent));
+    this.rotate(agentKey(agent));
+    this.saveLeads();
+    if (b.who === agent.address) b.fx = null;
+    b.log = [`${this.mon({ slot: this.slotFor(agent) }).name} 출전!`, "이 에이전트의 파트너를 교대했습니다."];
+  }
+
+  fighters(list: Agent[]) {
+    return list.map((agent) => ({ ...agent, slot: this.slotFor(agent) }));
   }
 
   command(c: string, spaces: SpaceInfo[]) {
-    if (c === "preview") {
+    if (c === "walk") {
+      for (const { id } of spaces) {
+        const b = this.battles[id];
+        if (b && !b.celebration) b.celebration = { step: "jump", scheduled: false, demo: true };
+      }
+    } else if (c === "preview") {
       if (!this.scenes.length)
         this.scenes.push(
           { kind: "catch", number: 25, demo: true },
@@ -99,6 +141,12 @@ export class Game {
   }
 
   spawnFoe(b: Battle) {
+    if (b.down && this.party.members.length > 1) {
+      for (const key of b.participants) this.rotate(key);
+      this.saveLeads();
+    }
+    b.participants.clear();
+    b.celebration = undefined;
     b.number = encounter(this.battles, b.number);
     b.shiny = rollShiny();
     const foe = this.foe(b);
@@ -119,6 +167,7 @@ export class Game {
     if (!this.battles[id]) {
       const p = this.progress[id] ?? { lv: 1, ko: 0 };
       this.battles[id] = {
+        participants: new Set(),
         shiny: rollShiny(),
         number: encounter(this.battles),
         hp: 100,
@@ -154,6 +203,7 @@ export class Game {
     b.hp = 0;
     b.down = true;
     b.ko++;
+    b.celebration = { step: "jump", scheduled: false };
     const before = this.party.members.map((m) => m.number);
     const events = victory(this.party, b.number, Math.random, b.shiny);
     this.saveParty();
@@ -164,10 +214,16 @@ export class Game {
   }
 
   // What changed since the last render: an agent finishing, asking, starting or resting.
-  sync(list: AgentInfo[]) {
+  sync(list: Agent[]) {
+    this.assign(list);
+    const unfinished = new Set(
+      list.filter((a) => a.status === "working" || a.status === "blocked").map((a) => a.space),
+    );
     const seen: Record<string, Status> = {};
     for (const a of list) {
       seen[a.address] = a.status;
+      if (a.status === "working" && !this.battle(a.space).down)
+        this.battle(a.space).participants.add(agentKey(a));
       const before = this.prev[a.address];
       if (!before || before === a.status) continue;
       const b = this.battle(a.space);
@@ -175,6 +231,11 @@ export class Game {
         foe = this.foe(b).name;
       if (a.status === "done") {
         if (b.down) continue;
+        b.participants.add(agentKey(a));
+        if (unfinished.has(a.space)) {
+          b.log = [`${mon} 작업 완료!`, "다른 에이전트가 전투를 이어갑니다."];
+          continue;
+        }
         b.fx = null;
         b.log = [`${mon}의 마무리 일격!`, `${josa(foe, "이", "가")} 나가떨어졌다! 작업 완료!`];
         this.knockOut(a.space);
@@ -196,7 +257,8 @@ export class Game {
     this.prev = seen;
   }
 
-  turn(agents: AgentInfo[]) {
+  turn(agents: Agent[]) {
+    this.assign(agents);
     const bySpace = groupBySpace(agents);
     let any = false;
     for (const [id, group] of Object.entries(bySpace)) {
@@ -214,6 +276,7 @@ export class Game {
         this.save(id);
         continue;
       }
+      for (const a of working) b.participants.add(agentKey(a));
       b.turn++;
       if (b.turn % 3 === 0) counterattack(b, working, foe, this);
       else {
@@ -225,8 +288,8 @@ export class Game {
   }
 }
 
-export function groupBySpace(agents: AgentInfo[]) {
-  const groups: Record<string, AgentInfo[]> = {};
+export function groupBySpace(agents: Agent[]) {
+  const groups: Record<string, Agent[]> = {};
   for (const agent of agents) {
     groups[agent.space] ??= [];
     groups[agent.space].push(agent);
