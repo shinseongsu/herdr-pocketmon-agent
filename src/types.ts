@@ -2,12 +2,13 @@ import type { Color, NativeElement } from "gpui-kit";
 import type { AgentInfo } from "herdr";
 
 export type Theme = Record<string, Color>;
-export type Agent = AgentInfo & { parent?: string };
+export type Agent = AgentInfo & { provider?: "Claude" | "Codex"; parent?: string };
 export type Fighter = Agent & { slot: number };
 export type DexId = string | number;
 export interface Species {
   name: string;
   type: number;
+  secondary?: number;
   image: string;
   front: string;
   sleep: string;
@@ -43,7 +44,9 @@ export interface Progress {
 }
 export interface Battle extends Progress {
   participants: Set<string>;
-  celebration?: { demo?: boolean; step: "jump" | "land" | "out" | "back"; scheduled: boolean };
+  starters: Set<string>;
+  rustle?: { frame: number };
+  celebration?: { demo?: boolean; step: "jump" | "land" | "out" | "back" };
   number: string;
   shiny: boolean;
   hp: number;
@@ -62,6 +65,7 @@ export interface Battle extends Progress {
   beforeHit: number;
 }
 export type Scene = { number: DexId; shiny?: boolean; demo?: boolean; frame?: number } & (
+  | { kind: "arrival" }
   | { kind: "catch" }
   | { kind: "evolve"; from: number }
 );
