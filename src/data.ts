@@ -1,6 +1,6 @@
 import type { Color } from "gpui-kit";
 import { DEX } from "./dex.js";
-import type { Battle, Foe } from "./types.js";
+import type { Foe } from "./types.js";
 // The mod's folder name: every path to its own files is built from it.
 export const MOD = "codemon";
 
@@ -43,14 +43,6 @@ export const FOES: Record<string, Foe> = Object.fromEntries(
     return [number, { ...entry, tag, chip, moves, sky, ground }];
   }),
 );
-const numbers = Object.keys(FOES);
-export function encounter(battles: Record<string, Battle>, previous?: string) {
-  const used = new Set(Object.values(battles).map((b) => b.number));
-  const free = numbers.filter((n) => !used.has(n) && n !== previous);
-  const pool = free.length ? free : numbers.filter((n) => n !== previous);
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
 export const RANK = { blocked: 0, done: 1, working: 2, idle: 3 };
 export const STATUS_TEXT = { working: "전투 중", blocked: "지시 대기", done: "승리", idle: "휴식 중" };
 
