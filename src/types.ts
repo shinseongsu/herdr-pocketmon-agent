@@ -2,7 +2,8 @@ import type { Color, NativeElement } from "gpui-kit";
 import type { AgentInfo } from "herdr";
 
 export type Theme = Record<string, Color>;
-export type Fighter = AgentInfo & { slot: number };
+export type Agent = AgentInfo & { parent?: string };
+export type Fighter = Agent & { slot: number };
 export type DexId = string | number;
 export interface Species {
   name: string;
@@ -41,6 +42,8 @@ export interface Progress {
   ko: number;
 }
 export interface Battle extends Progress {
+  participants: Set<string>;
+  celebration?: { demo?: boolean; step: "jump" | "land" | "out" | "back"; scheduled: boolean };
   number: string;
   shiny: boolean;
   hp: number;
