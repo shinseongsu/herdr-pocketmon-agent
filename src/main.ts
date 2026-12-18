@@ -1,8 +1,21 @@
 import { v_flex } from "gpui-base";
 import type { AsyncContext, Context } from "gpui-kit";
 import { div, View } from "gpui-kit";
-import { agents, appHome, checking, nextCommand, readTextFile, settings, spaces, theme, window } from "herdr";
+import {
+  agents,
+  appHome,
+  checking,
+  nextCommand,
+  readTextFile,
+  settings,
+  spaces,
+  terminals,
+  theme,
+  window,
+} from "herdr";
+import { linkAgents } from "./agents.js";
 import { card, row } from "./cards.js";
+import { celebrate } from "./celebration.js";
 import { schedule } from "./clock.js";
 import { MOD, RANK } from "./data.js";
 import { Game, groupBySpace } from "./game.js";
@@ -51,12 +64,13 @@ export default class Codemon extends View {
   render(cx: Context) {
     const game = this.game;
     const t = theme() as Theme;
-    const all = agents();
+    const all = linkAgents(agents(), terminals());
     const list = spaces();
     const live = !checking();
     const ids = new Set(list.map((s) => s.id));
     for (const id of Object.keys(game.battles)) if (!ids.has(id)) delete game.battles[id];
     game.sync(all);
+    if (live) for (const b of Object.values(game.battles)) celebrate(b, cx);
     if (live && game.scenes.length && window()?.visible) play(game, cx);
     if (live && all.some((a) => a.status === "working") && window()?.visible !== false) schedule(this, cx);
 

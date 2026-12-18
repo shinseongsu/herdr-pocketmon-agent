@@ -1,5 +1,6 @@
 import type { Context } from "gpui-kit";
-import { agents, window } from "herdr";
+import { agents, terminals, window } from "herdr";
+import { linkAgents } from "./agents.js";
 import type Codemon from "./main.js";
 import { FLIGHT, IMPACT, WINDUP } from "./motion.js";
 import type { Battle, Phase } from "./types.js";
@@ -39,7 +40,7 @@ export function schedule(view: Codemon, cx: Context) {
   cx.timer.after(TURN, (next) => {
     view.ticking = false;
     const win = window();
-    if (!win?.visible || !view.game.turn(agents())) return;
+    if (!win?.visible || !view.game.turn(linkAgents(agents(), terminals()))) return;
     const battles = Object.values(view.game.battles);
     if (!win.active) {
       for (const b of battles) if (b.fx !== "charge") b.fx = null;
