@@ -21,3 +21,11 @@ export const MON = 32,
   PARTY_TOP = 62;
 
 export const art = (name: string) => image(`mods/${MOD}/sprites/${name}.svg`);
+
+// Each partner owns its walking lane, including when its neighbour is asleep.
+export function lane(index: number, total: number, perRow: number, width: number) {
+  const row = Math.floor(index / perRow);
+  const count = Math.min(perRow, total - row * perRow);
+  const distance = Math.min(54, Math.max(0, Math.floor((width - 8) / count) - SLOT));
+  return { left: 8 + (index % perRow) * (SLOT + distance), top: PARTY_TOP + row * ROW, distance };
+}
