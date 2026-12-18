@@ -3,6 +3,7 @@ import { div, image } from "gpui-kit";
 import type { SpaceInfo } from "herdr";
 import { run } from "herdr";
 import { bar, creature, critter } from "./actors.js";
+import { hidden } from "./animation.js";
 import { josa, MOD } from "./data.js";
 import { effects } from "./effects.js";
 import type { Game } from "./game.js";
@@ -12,22 +13,35 @@ import type { Fighter, Theme } from "./types.js";
 
 const INK = "#2a2433";
 const PAPER = "#fffdf5";
-export function card(t: Theme, s: SpaceInfo, game: Game, width: number, list: Fighter[]) {
+export function layout(width: number, count: number) {
+  const perRow = Math.max(1, Math.floor((width - 26) / SLOT));
+  const arena = PARTY_TOP + Math.max(1, Math.ceil(count / perRow)) * ROW;
+  return { perRow, arena, height: arena + 58 };
+}
+export function card(
+  t: Theme,
+  s: SpaceInfo,
+  game: Game,
+  width: number,
+  list: Fighter[],
+  refresh?: () => void,
+) {
   const b = game.battle(s.id);
   const foe = game.foe(b);
   const W = width - 12,
     AW = W - 2;
-  const perRow = Math.max(1, Math.floor((AW - 12) / SLOT));
-  const rows = Math.max(1, Math.ceil(list.length / perRow));
-  const AH = PARTY_TOP + rows * ROW;
+  const { perRow, arena: AH } = layout(width, list.length);
   const fighting = list.some((a) => a.status === "working");
   const pending = !b.enemy && (b.fx === "charge" || b.fx === "flight");
   const hp = pending ? b.beforeHit : b.hp;
   const down = b.down && !pending;
-  const log = b.log ?? [
-    `${josa(foe.name, "이", "가")} 길을 막고 있다!`,
-    fighting ? "전투 시작!" : "에이전트가 일하면 싸움이 시작된다.",
-  ];
+  const hiding = hidden(b);
+  const log = hiding
+    ? ["풀숲이 흔들린다…", "무언가 다가오고 있다!"]
+    : (b.log ?? [
+        `${josa(foe.name, "이", "가")} 길을 막고 있다!`,
+        fighting ? "전투 시작!" : "에이전트가 일하면 싸움이 시작된다.",
+      ]);
   const boxW = Math.max(70, Math.min(150, AW - FOE - 34));
 
   const info = v_flex()
@@ -65,12 +79,12 @@ export function card(t: Theme, s: SpaceInfo, game: Game, width: number, list: Fi
     .bg(foe.sky)
     .overflow_hidden()
     .child(landscape(foe.type, AW, AH))
-    .child(info)
+    .children(hiding ? [] : [info])
     .children(creature(game, s.id, b.number, b, AW - FOE - 14, down))
     .children(
       list.map((a, i) => {
         const { left, top, distance } = lane(i, list.length, perRow, AW);
-        return critter(game, a, b, left, top, distance);
+        return critter(game, a, b, left, top, distance, refresh);
       }),
     )
     .children(effects(foe, s.id, b, list, perRow, AW));
@@ -101,7 +115,7 @@ export function card(t: Theme, s: SpaceInfo, game: Game, width: number, list: Fi
         .text_size(9.5)
         .font_semibold()
         .text_color("#ffffff")
-        .child(foe.tag),
+        .child(hiding ? "???" : foe.tag),
     );
 
   return v_flex()
@@ -114,12 +128,13 @@ export function card(t: Theme, s: SpaceInfo, game: Game, width: number, list: Fi
     .bg(t.surface)
     .overflow_hidden()
     .cursor_pointer()
-    .tooltip(`${foe.name} · 우클릭: 다른 포켓몬 만나기`)
+    .tooltip(hiding ? "풀숲이 흔들린다…" : `${foe.name} · 우클릭: 다른 포켓몬 만나기`)
     .on_click(() => run("space.select", { id: s.id }))
     .on_mouse_down("right", (_e, cx) => {
       cx.stop_propagation();
       game.reroll(s);
-      cx.notify();
+      if (refresh) refresh();
+      else cx.notify();
     })
     .child(plate)
     .child(arena)

@@ -1,10 +1,14 @@
 import type { Context, NativeElement } from "gpui-kit";
 import { div, image } from "gpui-kit";
+import { arrival } from "./arrival.js";
 import { captureScene } from "./capture.js";
+import { foreground } from "./clock.js";
 import { FOES, MOD } from "./data.js";
+import { isNight } from "./daylight.js";
 import { evolutionScene } from "./evolution.js";
 import type { Game } from "./game.js";
 import { variant } from "./party.js";
+import type { Timeline } from "./timeline.js";
 import type { Scene } from "./types.js";
 
 const asset = (file: string) => image(`mods/${MOD}/sprites/${file}`);
@@ -37,7 +41,7 @@ export function landscape(type: number, w: number, h: number) {
     .w(width)
     .h(Math.ceil((width * 3) / 8))
     .child(
-      asset(`bg-${maps[type]}.png`)
+      asset(`bg-${maps[type]}${isNight() ? "-night" : ""}.png`)
         .w(width)
         .h(Math.ceil((width * 3) / 8)),
     );
@@ -45,19 +49,19 @@ export function landscape(type: number, w: number, h: number) {
 
 // Timers only advance poses. Motion between them is handled by GPUI.
 const timing = {
+  arrival: [270, 260, 400, 400, 1150],
   catch: [
     250, 155, 135, 145, 130, 190, 160, 120, 145, 190, 135, 155, 240, 135, 155, 240, 135, 155, 290, 210, 300,
     1250,
   ],
   evolve: [480, 300, 240, 230, 210, 190, 170, 150, 135, 125, 110, 150, 165, 260, 370, 1350],
 };
-export function play(view: Game, cx: Context) {
+export function play(view: Game, cx: Context, timeline: Timeline) {
   const current = view.scenes[0];
-  if (!current || view.playing) return;
-  view.playing = true;
+  if (!current || !foreground()) return;
   const times = timing[current.kind];
-  cx.timer.after(times[current.frame ?? 0], (next) => {
-    view.playing = false;
+  timeline.after(cx, current, times[current.frame ?? 0], (next) => {
+    if (!foreground()) return;
     if (view.scenes[0] !== current) return;
     current.frame = (current.frame ?? 0) + 1;
     if (current.frame >= times.length) view.scenes.shift();
@@ -108,7 +112,12 @@ export function showScene(scene: Scene, w: number) {
     }
   }
   const stage = { root, sprite, stars, w, f, scene, asset, timing };
-  const text = capture ? captureScene(stage, target) : evolutionScene(stage);
+  const text =
+    scene.kind === "arrival"
+      ? arrival(stage, target)
+      : capture
+        ? captureScene(stage, target)
+        : evolutionScene(stage);
   root.child(
     div()
       .absolute()
