@@ -1,12 +1,13 @@
-import { art, FLIGHT, moving, PARTY_TOP, ROW, SLOT } from "./motion.js";
+import { art, FLIGHT, lane, moving } from "./motion.js";
 import type { Battle, Fighter, Foe } from "./types.js";
 export function effects(foe: Foe, id: string, b: Battle, list: Fighter[], perRow: number, width: number) {
   if (!b.skill || !b.fx || !["charge", "flight", "impact"].includes(b.fx)) return [];
   const slot = list.findIndex((a) => a.address === b.who);
   if (slot < 0) return [];
   const fire = b.skill.icon === "flame";
-  const allyX = 24 + (slot % perRow) * SLOT;
-  const allyY = PARTY_TOP + Math.floor(slot / perRow) * ROW + 14;
+  const { left, top } = lane(slot, list.length, perRow, width);
+  const allyX = left + 16;
+  const allyY = top + 14;
   const x = b.enemy ? width - 50 : allyX + 10;
   const y = b.enemy ? 36 : allyY - 5;
   const tx = b.enemy ? allyX : width - 38,

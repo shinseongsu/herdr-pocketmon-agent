@@ -6,7 +6,7 @@ import { bar, creature, critter } from "./actors.js";
 import { josa, MOD } from "./data.js";
 import { effects } from "./effects.js";
 import type { Game } from "./game.js";
-import { FOE, PARTY_TOP, ROW, SLOT } from "./motion.js";
+import { FOE, lane, PARTY_TOP, ROW, SLOT } from "./motion.js";
 import { landscape } from "./scenes.js";
 import type { Fighter, Theme } from "./types.js";
 
@@ -68,9 +68,10 @@ export function card(t: Theme, s: SpaceInfo, game: Game, width: number, list: Fi
     .child(info)
     .children(creature(game, s.id, b.number, b, AW - FOE - 14, down))
     .children(
-      list.flatMap((a, i) =>
-        critter(game, a, b, 8 + (i % perRow) * SLOT, PARTY_TOP + Math.floor(i / perRow) * ROW),
-      ),
+      list.map((a, i) => {
+        const { left, top, distance } = lane(i, list.length, perRow, AW);
+        return critter(game, a, b, left, top, distance);
+      }),
     )
     .children(effects(foe, s.id, b, list, perRow, AW));
 
