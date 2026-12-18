@@ -19,6 +19,7 @@ test("스페이스마다 상대와 HP를 분리하고 파티는 공유한다", (
   const a = game.battle("one"),
     b = game.battle("two");
   assert.notEqual(a.number, b.number);
+  a.number = "25";
   game.turn([agent]);
   assert(a.hp < 100);
   assert.equal(b.hp, 100);
@@ -30,6 +31,7 @@ test("스페이스마다 상대와 HP를 분리하고 파티는 공유한다", (
 test("세 번째 턴에는 상대가 반격하고 세 번째 공격에는 대표 기술을 쓴다", () => {
   const { game } = fixture();
   const b = game.battle("one");
+  b.number = "25";
   for (let i = 0; i < 3; i++) game.turn([agent]);
   assert(b.enemy && b.php[agent.address] < 100);
   game.turn([agent]);
@@ -39,6 +41,7 @@ test("세 번째 턴에는 상대가 반격하고 세 번째 공격에는 대표
 test("한 상대의 KO는 한 번만 저장되고 재시작 후에도 남는다", () => {
   const { game, storage } = fixture();
   game.sync([agent]);
+  game.battle("one").number = "25";
   game.battle("one").hp = 1;
   game.turn([agent]);
   game.sync([{ ...agent, status: "done" }]);
@@ -111,6 +114,7 @@ test("참여한 에이전트만 다음 상대부터 자동 교대하고 수동 �
     game.fighters(team).map((a) => a.slot),
     [0, 1],
   );
+  game.battle("one").number = "25";
   game.battle("one").hp = 1;
   game.turn(team);
   assert.equal(game.slotFor(parent), 0);
@@ -136,4 +140,27 @@ test("파티 한 마리일 때 에이전트별 체력과 기술 게이지가 분
   game.switchLead(parent);
   assert.equal(game.party.members.length, 1);
   assert.equal(game.slotFor(parent), 0);
+});
+
+test("풀숲 연출은 교체와 전투를 방해하지 않는다", async () => {
+  const { animation, hidden } = await import("../dist/codemon/animation.js");
+  const { game } = fixture();
+  const a = game.battle("one");
+  a.number = "25";
+  game.announce(a);
+  const old = animation(a);
+  game.announce(a);
+  old.step();
+  assert.equal(a.rustle.frame, 0);
+  assert(hidden(a));
+  for (let i = 0; i < 4; i++) animation(a).step();
+  assert(!hidden(a));
+  while (a.rustle) animation(a).step();
+  game.announce(a);
+  game.turn([agent]);
+  assert.equal(a.rustle, undefined);
+  a.number = "151";
+  game.announce(a);
+  assert(!hidden(a));
+  assert.equal(game.scenes.at(-1).kind, "arrival");
 });
