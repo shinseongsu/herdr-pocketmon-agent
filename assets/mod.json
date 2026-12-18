@@ -25,6 +25,18 @@
       "command": "codemon.walk",
       "group": "Codemon",
       "words": "codemon walk 승리 산책"
+    },
+    {
+      "title": "Codemon: 에이전트별 스타팅 켜기·끄기",
+      "command": "codemon.partners",
+      "group": "Codemon",
+      "words": "codemon partners 에이전트별 스타팅 켜기·끄기"
+    },
+    {
+      "title": "Codemon: 전설·환상 등장 미리보기",
+      "command": "codemon.rare",
+      "group": "Codemon",
+      "words": "codemon rare 전설·환상 등장 미리보기"
     }
   ]
 }
