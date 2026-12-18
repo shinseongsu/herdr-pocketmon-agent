@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 100 100">
+ <defs>
+  <radialGradient id="halo"><stop stop-color="#fff7ae"/><stop offset=".55" stop-color="#ff5c00" stop-opacity=".9"/><stop offset="1" stop-color="#f30" stop-opacity="0"/></radialGradient>
+  <linearGradient id="heat" x2="0" y2="1"><stop stop-color="#f42800"/><stop offset=".55" stop-color="#ff7500"/><stop offset="1" stop-color="#ffcd12"/></linearGradient>
+ </defs>
+ <circle cx="50" cy="53" r="48" fill="url(#halo)"/>
+ <path fill="#bd2008" d="M52 91Q17 90 15 63L5 43L26 57Q11 37 26 22Q24 39 39 40Q32 18 57 1Q48 22 63 32L72 14Q82 30 71 47Q85 44 89 29Q97 44 82 64L98 56Q82 93 52 91"/>
+ <path fill="url(#heat)" d="M51 90Q18 85 14 55L33 66Q21 44 25 34Q30 47 45 47Q37 28 51 13Q50 25 61 42Q70 36 72 23Q76 38 66 56Q87 48 89 41Q84 63 74 69L89 64Q74 90 51 90"/>
+ <path fill="#ffe928" d="M50 88Q25 84 22 66L40 76Q28 50 32 48L47 60Q42 46 51 32Q52 49 63 55L67 45Q69 61 62 68L82 56Q74 85 50 88"/>
+ <path fill="#ffffc4" d="M51 86Q32 81 35 67L45 74L43 58L51 64L55 47L59 68L72 65Q65 84 51 86"/>
+ <path fill="#fff" d="M48 82L40 74L50 77L54 65L58 74L63 72L56 82Z"/>
+ <path fill="#ff4600" d="M11 39L3 19L15 32ZM32 23L34 6L39 17ZM79 27L88 6L86 21ZM90 52L100 39L95 51ZM12 72L0 66L7 74Z"/>
+</svg>
