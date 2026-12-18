@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="-60 -60 120 120">
+<defs><radialGradient id="light"><stop stop-color="white"/><stop offset=".36" stop-color="#fffad6"/><stop offset=".62" stop-color="#83ffff" stop-opacity=".8"/><stop offset="1" stop-color="#88aaff" stop-opacity="0"/></radialGradient></defs>
+<circle r="59" fill="url(#light)"/>
+<path fill="#fff" d="M0 -60L5 -13L29 -41L12 -9L59 -15L13 1L48 28L8 10L14 55L0 13L-24 54L-10 9L-60 14L-14 -2L-48 -37L-8 -12Z"/>
+<circle r="21" fill="white"/><circle r="32" stroke="white" fill="none" opacity=".68"/>
+</svg>
