@@ -7,7 +7,7 @@ Herdr는 `dist/codemon/main.js`를 시작점으로 사용합니다. `src/`의 Ty
 | `src/` | 모드 코드와 타입. `types.ts`는 전투·파티·연출 타입, `gpui-kit.d.ts`는 Herdr SDK 선언 |
 | `assets/` | `mod.json`, `custom.json`, 도감, 이미지. 빌드할 때 원래 경로를 유지해 복사 |
 | `tools/` | Node.js에서 직접 실행하는 TypeScript 빌드 및 에셋 생성 도구 |
-| `tests/` | 빌드된 JavaScript와 이미지에 대한 테스트 |
+| `tests/` | `src/` 코드와 `assets/` 이미지에 대한 Vitest 테스트 |
 | `dist/codemon/` | 생성물. 빌드마다 교체되므로 이곳에서 직접 수정하지 않습니다. |
 
 ## 변경할 곳
@@ -42,7 +42,8 @@ Node.js 22.18 이상(22.x) 또는 24 이상과 pnpm으로 프로젝트 루트에
 | `pnpm build` | 타입 검사를 통과한 JS와 정적 파일로 `dist/codemon/` 생성 |
 | `pnpm typecheck` | 모드와 도구를 각각 엄격 모드로 검사 |
 | `pnpm fix` | Biome 린트 자동 수정과 import 및 포맷 정리 |
-| `pnpm test` | 빌드 후 Node 테스트 실행 |
+| `pnpm test` | 빌드 없이 Vitest로 테스트 실행 |
+| `pnpm test:watch` | 파일을 저장할 때마다 테스트 다시 실행 |
 | `pnpm check` | Biome, 빌드, 테스트, Herdr 모드 검사 |
 | `pnpm run deploy` | 전체 검사 후 현재 레이아웃을 유지하며 Herdr 모드 동기화 |
 | `pnpm run deploy --switch` | 설치 후 메인 레이아웃을 바탕으로 Codemon 레이아웃을 만들고 전환 |
