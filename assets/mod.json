@@ -1,0 +1,24 @@
+{
+  "place": "none",
+  "title": "Codemon",
+  "palette": [
+    {
+      "title": "Codemon: 전적 초기화",
+      "command": "codemon.reset",
+      "group": "Codemon",
+      "words": "codemon battle reset 코드몬 배틀 전적 초기화"
+    },
+    {
+      "title": "Codemon: 야생 포켓몬 다시 뽑기",
+      "command": "codemon.reroll",
+      "group": "Codemon",
+      "words": "codemon reroll 코드몬 포켓몬"
+    },
+    {
+      "title": "Codemon: 포획·진화 미리보기",
+      "command": "codemon.preview",
+      "group": "Codemon",
+      "words": "codemon preview 코드몬 포획 진화 미리보기"
+    }
+  ]
+}
