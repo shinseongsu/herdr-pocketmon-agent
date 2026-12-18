@@ -4,8 +4,9 @@
   "type": "module",
   "packageManager": "pnpm@12.29.0",
   "scripts": {
-    "test": "pnpm run build && node --test tests/*.test.js",
-    "check": "biome check . --error-on-warnings && tsc -p tools/tsconfig.json && pnpm test && herdr-app check ./dist/codemon",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "biome check . --error-on-warnings && pnpm typecheck && pnpm build && pnpm test && herdr-app check ./dist/codemon",
     "fix": "biome check --write .",
     "assets": "node tools/assets.ts",
     "lint": "biome lint . --error-on-warnings",
