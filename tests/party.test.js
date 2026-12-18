@@ -57,3 +57,12 @@ for (const n of Object.keys(DEX)) {
   assert.equal(sheet.readUInt32BE(20), 192);
 }
 console.log("386 battle sheets with 4 poses in each direction and palette passed");
+
+for (const n of Object.keys(DEX)) {
+  for (const direction of ["out", "back", "shiny-out", "shiny-back"]) {
+    const gif = readFileSync(new URL(`../dist/codemon/custom/walk/${n}-${direction}.gif`, import.meta.url));
+    assert.equal(gif.toString("ascii", 0, 3), "GIF");
+    assert.equal(gif.readUInt16LE(6), 32);
+    assert.equal(gif.readUInt16LE(8), 32);
+  }
+}
