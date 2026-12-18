@@ -28,8 +28,11 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Build and test
+      - name: Test
         run: pnpm test
+
+      - name: Build
+        run: pnpm build
 
       - name: Upload build
         uses: actions/upload-artifact@v7
