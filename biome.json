@@ -8,6 +8,7 @@
       "tools/tsconfig.json",
       "tests/**/*.js",
       "package.json",
+      "vitest.config.ts",
       "tsconfig.json",
       "biome.json"
     ]
