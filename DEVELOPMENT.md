@@ -21,10 +21,12 @@ Herdr는 `dist/codemon/main.js`를 시작점으로 사용합니다. `src/`의 Ty
 | 타입별 기술과 색상, 상대 추첨 | `data.ts` |
 | 상단 파티, 전투 카드와 대기 목록 | `sidebar.ts`, `cards.ts` |
 | 포켓몬 자세와 HP, 투사체 | `actors.ts`, `poses.ts`, `effects.ts` |
+| 부모 터미널 연결, 파트너 식별과 이동 | `agents.ts` |
+| 승리 산책 시간과 양방향 GIF | `celebration.ts`, `tools/walk.ts` |
 | 턴 타이머, 이동 시간과 배치 | `clock.ts`, `motion.ts` |
 | 배경과 연출 재생, 포획, 진화 | `scenes.ts`, `capture.ts`, `evolution.ts` |
 
-`Game`은 저장소를 인자로 받습니다. `progress`는 스페이스별 전적, `party-v1`은 전체 파티에 쓰입니다. 저장 형식을 바꿀 때는 기존 데이터로 복원하는 테스트도 추가하세요. 전투 규칙은 Herdr 없이 실행할 수 있습니다.
+`Game`은 저장소를 인자로 받습니다. `progress`는 스페이스별 전적, `party-v1`은 전체 파티, `leads-v1`은 에이전트별 파티 순서에 쓰입니다. 저장 형식을 바꿀 때는 기존 데이터로 복원하는 테스트도 추가하세요. 전투 규칙은 Herdr 없이 실행할 수 있습니다.
 
 ## 검사와 적용
 
