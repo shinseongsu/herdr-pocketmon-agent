@@ -1,7 +1,8 @@
 import { div, image } from "gpui-kit";
 import { run } from "herdr";
-import { agentKey, focusTarget } from "./agents.js";
-import { WALK_TIME } from "./celebration.js";
+import { agentKey, agentName, focusTarget } from "./agents.js";
+import { hidden, WALK_TIME } from "./animation.js";
+import { foreground } from "./clock.js";
 import { FOES, MOD, MONSTERS, STATUS_TEXT } from "./data.js";
 import type { Game } from "./game.js";
 import { art, FOE, MON, moving } from "./motion.js";
@@ -9,7 +10,11 @@ import { battlePose } from "./poses.js";
 import { signatureFor } from "./skills.js";
 import type { Battle, Fighter } from "./types.js";
 
-const labelOf = (a: Fighter) => a.pane_name || a.program?.name || a.title || "Agent";
+function actorPosition(...args: Parameters<typeof moving>) {
+  const [id, x, y] = args;
+  return foreground() ? moving(...args) : div().id(id).absolute().left(x).top(y);
+}
+
 const hpColor = (hp: number) => (hp > 50 ? "#30a46c" : hp > 20 ? "#e2a336" : "#e5484d");
 
 export function bar(id: string, width: number, height: number, hp: number) {
@@ -25,11 +30,19 @@ export function bar(id: string, width: number, height: number, hp: number) {
         .h(height)
         .w(Math.round((width * hp) / 100))
         .bg(hpColor(hp))
-        .transition("width", { duration: 280, easing: "ease-out" }),
+        .map((el) => (foreground() ? el.transition("width", { duration: 155, easing: "ease-out" }) : el)),
     );
 }
 
-export function critter(game: Game, a: Fighter, b: Battle, left: number, top: number, distance: number) {
+export function critter(
+  game: Game,
+  a: Fighter,
+  b: Battle,
+  left: number,
+  top: number,
+  distance: number,
+  refresh?: () => void,
+) {
   const x = 0,
     y = 0;
   const mon = game.mon(a);
@@ -47,7 +60,7 @@ export function critter(game: Game, a: Fighter, b: Battle, left: number, top: nu
       : undefined;
   const sleeping = a.status === "idle" && !step;
   const own = sleeping ? (mon.sleep ?? mon.image) : mon.image;
-  const member = game.party.members[a.slot];
+  const member = game.member(a);
   const pose =
     a.status === "working" && (member.shiny || mon.image === MONSTERS[member.number].image) ? acting : null;
   let pic = battlePose(member.number, member.shiny, false, pose, MON, own);
@@ -82,12 +95,12 @@ export function critter(game: Game, a: Fighter, b: Battle, left: number, top: nu
       .h(7)
       .rounded_full()
       .bg("#2a243330"),
-    moving(`mon-${a.address}`, x + dx, y + dy, acting ? 135 : 190)
+    actorPosition(`mon-${a.address}`, x + dx, y + dy, acting ? 135 : 190)
       .w(MON)
       .h(MON)
       .cursor_pointer()
       .tooltip(
-        `${a.parent || !a.pane ? "서브 · " : ""}${labelOf(a)} · ${a.address} · ${mon.name} · ${STATUS_TEXT[a.status] ?? a.status} · HP ${hp} · 우클릭 교대` +
+        `${a.parent || !a.pane ? "서브 · " : ""}${agentName(a)} · ${a.address} · ${mon.name} · ${STATUS_TEXT[a.status] ?? a.status} · HP ${hp} · 우클릭 교대` +
           (signature ? ` · ${signature.name} (${charge}/3) · ${signature.hint}` : ""),
       )
       .on_click((_e, cx) => {
@@ -98,7 +111,8 @@ export function critter(game: Game, a: Fighter, b: Battle, left: number, top: nu
       .on_mouse_down("right", (_e, cx) => {
         cx.stop_propagation();
         game.switchLead(a);
-        cx.notify();
+        if (refresh) refresh();
+        else cx.notify();
       })
       .child(pic),
     div()
@@ -107,7 +121,7 @@ export function critter(game: Game, a: Fighter, b: Battle, left: number, top: nu
       .top(y + MON + 4)
       .child(bar(`php-${a.address}`, MON - 6, 3, hp)),
   ];
-  if (game.party.members[a.slot].shiny)
+  if (member.shiny)
     out.push(
       div()
         .absolute()
@@ -169,7 +183,7 @@ export function critter(game: Game, a: Fighter, b: Battle, left: number, top: nu
         .child(art("fx-zed").w(10).h(10)),
     );
   }
-  return moving(
+  return actorPosition(
     `partner-${a.address}`,
     left + (step === "out" ? distance : 0),
     top,
@@ -182,7 +196,50 @@ export function critter(game: Game, a: Fighter, b: Battle, left: number, top: nu
     .children(out);
 }
 
+function grass(id: string, x: number, f: number) {
+  const spread = [9, 14, 7, 13, 22, 25][f];
+  const shake = [0, -4, 4, -3, 0, 0][f];
+  const tufts = [-1, 0, 1].map((side) => {
+    const size = f === 5 ? 14 : 30;
+    return moving(
+      `grass-${id}-${side}`,
+      x + shake + side * spread - size / 2,
+      54 - (size * 2) / 3 + (side ? 0 : f >= 4 ? 12 : 3),
+      100,
+    )
+      .w(size)
+      .h((size * 2) / 3)
+      .opacity(f === 5 || (!side && f >= 4) ? 0 : 1)
+      .transition("opacity", 120)
+      .child(
+        art("rustle")
+          .w(size)
+          .h((size * 2) / 3),
+      );
+  });
+  for (const [i, offset] of [-32, -21, -9, 13, 26, 33].entries()) {
+    const fly = f >= 4;
+    tufts.push(
+      moving(
+        `leaf-${id}-${i}`,
+        x + offset * (fly ? 1 : 0.25),
+        fly ? 5 + ((i * 13) % 30) + (f === 5 ? 13 : 0) : 42,
+        160,
+      )
+        .w(i % 2 ? 4 : 6)
+        .h(i % 2 ? 6 : 3)
+        .rounded(2)
+        .bg(i % 2 ? "#8be245" : "#e3fa74")
+        .opacity(f === 4 ? 1 : 0)
+        .transition("opacity", 100),
+    );
+  }
+  return tufts;
+}
+
 export function creature(game: Game, id: string, number: string, b: Battle, x: number, down: boolean) {
+  const frame = b.rustle?.frame;
+  const hiding = hidden(b);
   const hit = !b.enemy && b.fx === "impact";
   const foe = game.foe(b);
   const action = b.enemy ? b.fx : hit || b.fx === "hit" ? "ouch" : null;
@@ -198,14 +255,20 @@ export function creature(game: Game, id: string, number: string, b: Battle, x: n
       .h(12)
       .rounded_full()
       .bg("#2a243326"),
-    moving(`foe-${id}`, x + dx, down ? 14 : rush ? 17 : hit ? 0 : 4, hit ? 95 : 155)
+    actorPosition(
+      `foe-${id}-${number}`,
+      x + dx,
+      hiding ? 26 : frame === 4 ? -3 : down ? 14 : rush ? 17 : hit ? 0 : 4,
+      hit ? 95 : 155,
+    )
       .w(FOE)
       .h(FOE)
-      .opacity(down ? 0.28 : hit ? 0.65 : 1)
-      .transition("opacity", 150)
+      .opacity(hiding ? 0 : down ? 0.28 : hit ? 0.65 : 1)
+      .map((el) => (foreground() ? el.transition("opacity", 150) : el))
       .child(battlePose(number, b.shiny, true, pose, FOE, foe.image)),
   ];
-  if (b.shiny)
+  if (frame !== undefined) out.push(...grass(id, x + FOE / 2, frame));
+  if (b.shiny && !hiding)
     out.push(
       div()
         .absolute()

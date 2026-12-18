@@ -1,4 +1,5 @@
-import { art, FLIGHT, lane, moving } from "./motion.js";
+import { FLIGHT } from "./animation.js";
+import { art, lane, moving } from "./motion.js";
 import type { Battle, Fighter, Foe } from "./types.js";
 export function effects(foe: Foe, id: string, b: Battle, list: Fighter[], perRow: number, width: number) {
   if (!b.skill || !b.fx || !["charge", "flight", "impact"].includes(b.fx)) return [];
@@ -14,10 +15,10 @@ export function effects(foe: Foe, id: string, b: Battle, list: Fighter[], perRow
     ty = b.enemy ? allyY : 30;
   const parts = [];
   const impact = b.fx === "impact";
-  const count = fire ? Math.min(13, Math.ceil(Math.hypot(tx - x, ty - y) / 18) + 2) : 3;
+  const count = fire ? Math.min(7, Math.ceil(Math.hypot(tx - x, ty - y) / 32) + 1) : 3;
   for (let i = 0; i < count; i++) {
     const t = (i + 1) / count;
-    const size = fire ? Math.round(28 + 30 * t) : 12 + i * 9;
+    const size = fire ? Math.round(36 + 24 * t) : 12 + i * 9;
     const k = b.fx === "charge" ? 0 : fire ? t : 0.62 + t * 0.38;
     const px = x + k * (tx - x),
       py = y + k * (ty - y);
@@ -58,8 +59,8 @@ export function effects(foe: Foe, id: string, b: Battle, list: Fighter[], perRow
     );
   if (b.enemy && !fire) {
     // Radial fragments move away from the party slot that was actually hit.
-    for (let i = 0; i < 7; i++) {
-      const angle = (i * Math.PI * 2) / 7;
+    for (let i = 0; i < 5; i++) {
+      const angle = (i * Math.PI * 2) / 5;
       const radius = impact ? 32 : 4;
       parts.push(
         moving(`shard-${id}-${i}`, tx + radius * Math.cos(angle), ty + radius * Math.sin(angle), 210)
