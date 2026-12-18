@@ -19,6 +19,12 @@
       "command": "codemon.preview",
       "group": "Codemon",
       "words": "codemon preview 코드몬 포획 진화 미리보기"
+    },
+    {
+      "title": "Codemon: 승리 산책 미리보기",
+      "command": "codemon.walk",
+      "group": "Codemon",
+      "words": "codemon walk 승리 산책"
     }
   ]
 }
