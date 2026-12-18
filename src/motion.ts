@@ -1,8 +1,5 @@
 import { div, image } from "gpui-kit";
 import { MOD } from "./data.js";
-export const WINDUP = 150,
-  FLIGHT = 260,
-  IMPACT = 250;
 export const moving = (
   id: string,
   x: number,

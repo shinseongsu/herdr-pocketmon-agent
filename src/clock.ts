@@ -1,52 +1,45 @@
 import type { Context } from "gpui-kit";
-import { agents, terminals, window } from "herdr";
-import { linkAgents } from "./agents.js";
+import { window } from "herdr";
+import { animation, stopMotion } from "./animation.js";
 import type Codemon from "./main.js";
-import { FLIGHT, IMPACT, WINDUP } from "./motion.js";
-import type { Battle, Phase } from "./types.js";
+import type { Battle } from "./types.js";
 
-const TURN = 2400;
-const phases: { delay: number; next: Partial<Record<Phase, Phase | null>> }[] = [
-  { delay: WINDUP, next: { hit: null, charge: "flight" } },
-  { delay: FLIGHT, next: { flight: "impact" } },
-  { delay: IMPACT, next: { impact: null } },
-];
+export const foreground = () => {
+  const win = window();
+  return !!(win?.visible && win.active);
+};
 
-// One clock for all spaces. Stop when no card needs the next pose.
-function advance(cx: Context, battles: Battle[], index = 0) {
-  const phase = phases[index];
-  if (!phase || !battles.some((b) => b.fx && b.fx in phase.next)) return;
-  cx.timer.after(phase.delay, (next) => {
-    if (!window()?.visible) {
-      for (const battle of battles) battle.fx = null;
-      return;
-    }
-    let changed = false;
-    for (const battle of battles) {
-      if (!battle.fx) continue;
-      const fx = phase.next[battle.fx];
-      if (fx === undefined) continue;
-      battle.fx = fx;
-      changed = true;
-    }
-    if (changed) next.notify();
-    advance(next, battles, index + 1);
+export function schedule(view: Codemon, cx: Context, working: boolean) {
+  if (!working || !window()?.visible) {
+    view.timeline.cancel(cx, "turn");
+    return;
+  }
+  view.timeline.after(cx, "turn", 2400, (next) => {
+    if (!window()?.visible) return;
+    if (view.game.turn(view.team())) next.notify();
   });
 }
 
-export function schedule(view: Codemon, cx: Context) {
-  if (view.ticking) return;
-  view.ticking = true;
-  cx.timer.after(TURN, (next) => {
-    view.ticking = false;
-    const win = window();
-    if (!win?.visible || !view.game.turn(linkAgents(agents(), terminals()))) return;
-    const battles = Object.values(view.game.battles);
-    if (!win.active) {
-      for (const b of battles) if (b.fx !== "charge") b.fx = null;
-    }
-    next.notify();
-    advance(next, battles);
-    schedule(view, next);
-  });
+export class MotionClock {
+  private pending = new Map<Battle, unknown>();
+  constructor(private view: Codemon) {}
+  sync(cx: Context, b: Battle, visible: boolean, id: string) {
+    if (!visible) stopMotion(b);
+    const frame = animation(b);
+    const timeline = this.view.timeline;
+    if (this.pending.get(b) === frame?.key) return;
+    timeline.cancel(cx, b);
+    this.pending.delete(b);
+    if (!frame) return;
+    this.pending.set(b, frame.key);
+    timeline.after(cx, b, frame.delay, (next) => {
+      this.pending.delete(b);
+      if (this.view.game.battles[id] !== b) return;
+      const active = foreground() && this.view.cards.has(id);
+      if (active) frame.step();
+      else stopMotion(b);
+      this.view.cards.refresh(next, id);
+      this.sync(next, b, active, id);
+    });
+  }
 }
